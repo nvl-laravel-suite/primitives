@@ -394,3 +394,10 @@ it('reassigning an equal structured primitive stays clean whatever the stored JS
     $model->location = Coordinates::fromArray(['latitude' => '42.6978', 'longitude' => '23.3219']);
     expect($model->isDirty('location'))->toBeTrue();
 });
+
+it('builds SQL timestamp casts for backward-compatible IANA timezone links', function (): void {
+    $cast = new DateTimeCast('timestamp', 'Etc/UTC');
+
+    expect($cast->get(new class extends Model {}, 'occurred_at', '2026-10-25 04:30:00', [])?->storageValue())
+        ->toBe('2026-10-25T04:30:00.000000Z');
+});

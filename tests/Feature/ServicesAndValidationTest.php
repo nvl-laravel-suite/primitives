@@ -398,3 +398,21 @@ it('rejects numeric money beyond the JavaScript safe integer range', function (s
         ->and(fn () => $presenter->present($safe, new PresentationOptions(pair: $unsafe, numeric: true)))->toThrow(InvalidPrimitive::class)
         ->and($presenter->present($unsafe)['cents'])->toBe($minor);
 })->with(['9007199254740992', '-9007199254740992']);
+
+it('lists only currencies that CurrencyCode accepts with Money fraction digits', function (): void {
+    $currencies = app(ReferenceCatalog::class)->currencies(displayLocale: 'en', limit: 250);
+    $codes = array_column($currencies, 'code');
+
+    expect($codes)->toContain('EUR', 'HUF', 'JPY')
+        ->and($codes)->not->toContain('ARP')
+        ->and($codes)->not->toContain('AOK')
+        ->and($codes)->not->toContain('BEC')
+        ->and(array_filter($codes, static fn (string $code): bool => CurrencyCode::tryFrom($code) === null))->toBe([]);
+
+    foreach ($currencies as $currency) {
+        expect($currency['metadata']['fractionDigits'])
+            ->toBe(CurrencyCode::from($currency['code'])->toBrick()->getDefaultFractionDigits());
+    }
+
+    expect(app(ReferenceCatalog::class)->currencies('HUF', 'en', 5)[0]['metadata']['fractionDigits'])->toBe(2);
+});

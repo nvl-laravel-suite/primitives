@@ -28,6 +28,12 @@ final class OptionalLibraries
         }
     }
 
+    /** Determine whether ISO tables and ICU locale support are both available. */
+    public static function hasIntl(): bool
+    {
+        return class_exists(Countries::class) && class_exists(\Locale::class);
+    }
+
     /** Require ISO name and metadata tables for reference operations. */
     public static function intl(): void
     {

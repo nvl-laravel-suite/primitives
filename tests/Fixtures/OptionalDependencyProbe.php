@@ -14,6 +14,8 @@ use libphonenumber\PhoneNumberUtil;
 use Nvl\Primitives\Casts\MoneyCast;
 use Nvl\Primitives\Contracts\ExchangeRateProvider;
 use Nvl\Primitives\Providers\PrimitivesServiceProvider;
+use Nvl\Primitives\Services\MoneyFormatter;
+use Nvl\Primitives\Services\MoneyPresenter;
 use Nvl\Primitives\Services\ReferenceCatalog;
 use Nvl\Primitives\ValueObjects\CountryCode;
 use Nvl\Primitives\ValueObjects\Iban;
@@ -89,6 +91,14 @@ $call = static function (callable $operation): array {
     }
 };
 
+$value = static function (callable $operation): mixed {
+    try {
+        return $operation();
+    } catch (Throwable $exception) {
+        return ['type' => $exception::class, 'message' => $exception->getMessage()];
+    }
+};
+
 echo json_encode([
     'booted' => $app->make(ExchangeRateProvider::class) !== null,
     'moneyMinor' => Money::of('19.99', 'EUR')->minorAmount(),
@@ -104,4 +114,6 @@ echo json_encode([
     'iban' => $call(static fn () => Iban::from('DE89 3704 0044 0532 0130 00')),
     'country' => $call(static fn () => CountryCode::from('BG')),
     'catalog' => $call(static fn () => $app->make(ReferenceCatalog::class)->countries('BG')),
+    'formatted' => $value(static fn () => $app->make(MoneyFormatter::class)->format(Money::of('19.99', 'EUR'), 'de-DE')),
+    'presented' => $value(static fn () => $app->make(MoneyPresenter::class)->present(Money::of('19.99', 'EUR'))['formatted']),
 ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL;

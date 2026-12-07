@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use InvalidArgumentException;
 use Nvl\Primitives\Exceptions\InvalidPrimitive;
 use Nvl\Primitives\Support\OptionalLibraries;
+use Nvl\Primitives\ValueObjects\CurrencyCode;
 use Nvl\Primitives\ValueObjects\LocaleCode;
 use Nvl\Support\Contracts\LocaleCatalog;
 use Symfony\Component\Intl\Countries;
@@ -52,7 +53,7 @@ final readonly class ReferenceCatalog
     }
 
     /**
-     * Return currency options with symbol and fraction metadata.
+     * Return current ISO 4217 currency options with symbol and Money fraction metadata.
      *
      * @return list<array{code: string, label: string, metadata: array<string, bool|int|float|string|null>}>
      */
@@ -66,12 +67,18 @@ final readonly class ReferenceCatalog
         $displayLocale = $this->displayLocale($displayLocale);
 
         foreach (Currencies::getNames($displayLocale) as $code => $label) {
+            $currency = CurrencyCode::tryFrom($code);
+
+            if ($currency === null) {
+                continue;
+            }
+
             $options[] = [
                 'code' => $code,
                 'label' => $label,
                 'metadata' => [
                     'symbol' => Currencies::getSymbol($code, $displayLocale),
-                    'fractionDigits' => Currencies::getFractionDigits($code),
+                    'fractionDigits' => $currency->fractionDigits(),
                 ],
             ];
         }

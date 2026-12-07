@@ -62,11 +62,12 @@ final readonly class CurrencyCode implements ScalarPrimitive
         return Currencies::getSymbol($this->value, $displayLocale);
     }
 
+    /**
+     * Return the ISO 4217 minor-unit digits that Money and MoneyCast use for this currency.
+     */
     public function fractionDigits(): int
     {
-        OptionalLibraries::intl();
-
-        return Currencies::getFractionDigits($this->value);
+        return Currency::of($this->value)->getDefaultFractionDigits();
     }
 
     public function toBrick(): Currency

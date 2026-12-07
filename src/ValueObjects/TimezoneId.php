@@ -11,7 +11,7 @@ use Nvl\Primitives\Contracts\ScalarPrimitive;
 use Nvl\Primitives\Exceptions\InvalidPrimitive;
 
 /**
- * Canonical IANA timezone identifier suitable for persistence.
+ * IANA timezone identifier, canonical or backward-compatible link, suitable for persistence.
  *
  * @api
  */
@@ -21,11 +21,14 @@ final readonly class TimezoneId implements ScalarPrimitive
 
     private function __construct(private string $value) {}
 
+    /**
+     * Accept any named IANA zone PHP knows, including links such as Etc/UTC or Europe/Kiev, as given.
+     */
     public static function from(string $value): static
     {
         $value = trim($value);
 
-        if (! in_array($value, DateTimeZone::listIdentifiers(), true)) {
+        if (! in_array($value, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
             throw InvalidPrimitive::for('timezone', "[{$value}] is not an IANA timezone identifier.");
         }
 

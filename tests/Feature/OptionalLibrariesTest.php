@@ -75,7 +75,9 @@ it('boots with phone, IBAN, and Intl libraries hidden from the isolated autoload
             'type' => RuntimeException::class,
             'message' => 'ISO reference support requires symfony/intl. Install it with composer require symfony/intl.',
         ])
-        ->and($result['catalog'])->toBe($result['country']);
+        ->and($result['catalog'])->toBe($result['country'])
+        ->and($result['formatted'])->toBe('19.99 EUR')
+        ->and($result['presented'])->toBe('19.99 EUR');
 });
 
 it('handles Symfony Intl with native ICU or reports missing ICU support', function (): void {
@@ -87,6 +89,7 @@ it('handles Symfony Intl with native ICU or reports missing ICU support', functi
 
     if ($result['nativeIntlLoaded']) {
         expect($result['icuAvailable'])->toBeTrue()
+            ->and($result['formatted'])->toBeString()->not->toBe('19.99 EUR')
             ->and($result['country'])->toBe(['type' => 'success', 'message' => ''])
             ->and($result['catalog'])->toBe(['type' => 'success', 'message' => '']);
 
@@ -98,5 +101,7 @@ it('handles Symfony Intl with native ICU or reports missing ICU support', functi
             'type' => RuntimeException::class,
             'message' => 'ISO reference support requires ext-intl or symfony/polyfill-intl-icu. Enable the extension or install the polyfill with composer require symfony/polyfill-intl-icu.',
         ])
-        ->and($result['catalog'])->toBe($result['country']);
+        ->and($result['catalog'])->toBe($result['country'])
+        ->and($result['formatted'])->toBe('19.99 EUR')
+        ->and($result['presented'])->toBe('19.99 EUR');
 });

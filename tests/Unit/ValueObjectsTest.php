@@ -417,3 +417,28 @@ it('bridges the legacy Brick Money allocation signatures', function (): void {
         ->and(fn () => BrickMoneyCompatibility::allocate($legacyMoney, ['1.5'], false))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('reports the ISO 4217 fraction digits that Money uses', function (string $code, int $digits): void {
+    $currency = CurrencyCode::from($code);
+
+    expect($currency->fractionDigits())->toBe($digits)
+        ->and($currency->fractionDigits())->toBe($currency->toBrick()->getDefaultFractionDigits())
+        ->and(Money::minor(1, $code)->amount())->toBe($digits === 0 ? '1' : '0.'.str_repeat('0', $digits - 1).'1');
+})->with([
+    'HUF' => ['HUF', 2],
+    'IQD' => ['IQD', 3],
+    'LBP' => ['LBP', 2],
+    'IRR' => ['IRR', 2],
+    'JPY' => ['JPY', 0],
+]);
+
+it('accepts backward-compatible IANA timezone links as given', function (string $identifier): void {
+    $timezone = TimezoneId::from($identifier);
+
+    expect($timezone->storageValue())->toBe($identifier)
+        ->and($timezone->timezone())->toBeInstanceOf(DateTimeZone::class);
+})->with(['Etc/UTC', 'GMT', 'Europe/Kiev', 'Asia/Calcutta', 'US/Eastern']);
+
+it('still rejects timezone offsets, wrong casing, and unknown zones', function (string $identifier): void {
+    expect(TimezoneId::tryFrom($identifier))->toBeNull();
+})->with(['+02:00', 'europe/sofia', 'Europe/Nowhere', '']);

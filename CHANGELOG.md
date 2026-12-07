@@ -5,6 +5,14 @@ All notable changes to `nvl/primitives` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `CurrencyCode::fractionDigits()` and `ReferenceCatalog::currencies()` `fractionDigits` metadata now report the ISO 4217 digits `Money` and `MoneyCast` use (for example HUF 2, IQD 3, LBP 2, IRR 2) instead of CLDR display digits; `fractionDigits()` no longer requires `symfony/intl`. Stored minor amounts are interpreted exactly as before.
+- `ReferenceCatalog::currencies()` lists only codes `CurrencyCode` accepts, dropping historical Symfony currencies such as ARP, AOK and BEC.
+- `MoneyFormatter::format()` and `MoneyPresenter::present()` return plain `amount currency` text when `symfony/intl` or ICU support is missing instead of throwing; locale validation is unchanged when the library is installed.
+- `TimezoneId` (and so `DateTimeCast`'s storage timezone) accepts backward-compatible IANA links such as `Etc/UTC`, `GMT`, `Europe/Kiev`, `Asia/Calcutta` and `US/Eastern`, keeping the value as given.
+- The README no longer references a nonexistent `PackageExceptionRenderer` and documents which features need `symfony/intl`.
+
 ## [7.4.0] - 2026-11-17
 
 ### Fixed

@@ -7,6 +7,7 @@ namespace Nvl\Primitives\Services;
 use Brick\Money\Exception\MoneyException;
 use Illuminate\Contracts\Config\Repository;
 use Nvl\Primitives\Exceptions\InvalidPrimitive;
+use Nvl\Primitives\Support\OptionalLibraries;
 use Nvl\Primitives\ValueObjects\LocaleCode;
 use Nvl\Primitives\ValueObjects\Money;
 
@@ -30,10 +31,15 @@ final readonly class MoneyFormatter
     public function format(Money $money, ?string $locale = null): string
     {
         $locale ??= $this->configuredLocale();
+
+        if (! OptionalLibraries::hasIntl()) {
+            return $this->plain($money);
+        }
+
         $locale = (string) LocaleCode::from($locale);
 
         if (! extension_loaded('intl') || strlen(ltrim($money->minorAmount(), '-')) > 15) {
-            return $money->amount().' '.$money->currency();
+            return $this->plain($money);
         }
 
         try {
@@ -41,6 +47,14 @@ final readonly class MoneyFormatter
         } catch (MoneyException $exception) {
             throw InvalidPrimitive::for('money format', $exception->getMessage(), $exception);
         }
+    }
+
+    /**
+     * Return the exact locale-independent text.
+     */
+    private function plain(Money $money): string
+    {
+        return $money->amount().' '.$money->currency();
     }
 
     /**

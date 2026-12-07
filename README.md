@@ -64,7 +64,7 @@ composer require giggsey/libphonenumber-for-php:^9.0 jschaedl/iban-validation:^2
 composer require symfony/polyfill-intl-icu:^1.33
 ```
 
-The package boots without these registries. Calling a dependent feature without its library throws an exception naming the package to install.
+The package boots without these registries. Calling a dependent feature without its library throws an exception naming the package to install. `CountryCode`, `LocaleCode`, `CurrencyCode::name()`/`symbol()`, `ReferenceCatalog`, `PhoneNumber::region()` and `Iban::country()` (both return a `CountryCode`) need `symfony/intl` plus ext-intl or the ICU polyfill. `MoneyFormatter` and `MoneyPresenter` do not throw; they fall back to plain `amount currency` text.
 
 ```bash
 composer require nvl/primitives:^7.0
@@ -169,7 +169,7 @@ $total->currency();                            // CurrencyCode("EUR")
 $formatter->format($total, 'de-DE');           // locale-aware with ext-intl
 ```
 
-Currency is always explicit. An unrepresentable amount or operation requires a suitable rounding mode. Arithmetic requires matching currencies. `MoneyFormatter` uses its injected configuration repository and returns exact `amount currency` text when native `ext-intl` is unavailable or the minor units exceed the formatter's safe precision.
+Currency is always explicit. An unrepresentable amount or operation requires a suitable rounding mode. Arithmetic requires matching currencies. `MoneyFormatter` uses its injected configuration repository and returns exact `amount currency` text when `symfony/intl` or native `ext-intl` is unavailable or the minor units exceed the formatter's safe precision. With `symfony/intl` installed it validates the locale first.
 
 Conversion chains keep their original exact value through `Money::source()`. Use `withSource()` when rehydrating separately persisted provenance. The canonical `toArray()` payload represents the current value.
 
@@ -235,7 +235,7 @@ $locale = LocaleCode::from('zh_hans_cn');  // zh-Hans-CN
 
 $country->name('en');
 $currency->symbol('de');
-$currency->fractionDigits();
+$currency->fractionDigits(); // ISO 4217 minor-unit digits Money uses (HUF 2, IQD 3)
 $locale->language();
 $locale->script();
 $locale->regionCode(); // alpha country or numeric UN M49 region
@@ -273,7 +273,7 @@ Decimal input may use scientific notation with at most three exponent digits (`1
 
 `PostalAddress` keeps components separate for country-specific presentation and permits countries without postal codes. `DateTimeValue` accepts only timezone-qualified RFC 3339 input with valid offset hours and minutes, preserves microseconds, and stores one canonical UTC value; convert only at display boundaries. Coordinate arrays accept numeric strings, integers, or floats and reject booleans. Email normalization preserves the complete local part, including quoted `@` characters, and lowercases only the domain.
 
-Use `DateTimeCast::class.':timestamp,UTC'` for SQL timestamps without offsets and `DateTimeCast::class.':timestamptz,UTC'` for offset-aware storage. Use column precision 6 to keep microseconds. A named storage timezone for a bare timestamp requires an unambiguous wall time. Add the third argument `carbon` to hydrate `CarbonImmutable` directly. Dirty checks compare instants, so reassigning a value equal to the stored one keeps the model clean whatever offset, fraction padding or PostgreSQL session time zone the stored text uses.
+`TimezoneId` accepts canonical IANA identifiers and backward-compatible links such as `Etc/UTC`, `GMT` or `Europe/Kiev`, keeping the value as given. Use `DateTimeCast::class.':timestamp,UTC'` for SQL timestamps without offsets and `DateTimeCast::class.':timestamptz,UTC'` for offset-aware storage. Use column precision 6 to keep microseconds. A named storage timezone for a bare timestamp requires an unambiguous wall time. Add the third argument `carbon` to hydrate `CarbonImmutable` directly. Dirty checks compare instants, so reassigning a value equal to the stored one keeps the model clean whatever offset, fraction padding or PostgreSQL session time zone the stored text uses.
 
 Implement `ReferenceDirectory` in the host for record-backed references that have database IDs. Its `find()` and bounded `search()` return the record identity, display label and scalar metadata. `ReferenceCatalog` remains available for ISO and configured lookups.
 
@@ -378,7 +378,7 @@ $locales = $catalog->locales('bg', 'en');
 $countryCode = $countries[0]['code'];
 ```
 
-Countries, currencies, and languages come from installed Symfony Intl standards data. Locale labels include script and region qualifiers so supported variants remain distinguishable. Cities and banks are deployment-specific, so configure small application lists:
+Countries, currencies, and languages come from installed Symfony Intl standards data. Currencies are limited to codes `CurrencyCode` accepts, and `fractionDigits` metadata is the ISO 4217 scale `Money` uses. Locale labels include script and region qualifiers so supported variants remain distinguishable. Cities and banks are deployment-specific, so configure small application lists:
 
 ```php
 'reference' => [
@@ -478,7 +478,7 @@ Use `nvl-primitives` configuration and canonical package environment names. The 
 
 ## Error codes and events
 
-All recognized package failures implement `Nvl\Support\Contracts\PackageException`; only `RespondableException` opts into safe response metadata. Keep native PHP programmer errors and Laravel/SDK exceptions distinct. The optional `PackageExceptionRenderer` is registered by the host in `withExceptions`; it leaves unrelated, marker-only and non-JSON handling to the host. Its JSON envelope is `{message:string, code:string, context:object}`. Request locale is host-owned; diagnostics/previous exceptions are not public copy. Event schemas and source connections are documented in [events](docs/events.md).
+All recognized package failures implement `Nvl\Support\Contracts\PackageException`; only `RespondableException` opts into safe response metadata. Keep native PHP programmer errors and Laravel/SDK exceptions distinct. The package ships no exception renderer: map `Nvl\Primitives\Exceptions\PrimitivesException` and its subclasses (`InvalidPrimitive`, `ExchangeRateStale`, `ExchangeRateUnavailable`, `ParentCurrencyMigrationRequired`) to responses in the host's `withExceptions`. Request locale is host-owned; diagnostics/previous exceptions are not public copy. Event schemas and source connections are documented in [events](docs/events.md).
 
 The table lists enum discriminators, including any successful codes retained for compatibility. A code is not itself an HTTP status; the throwing exception's `suggestedStatus()` is authoritative, especially legacy/custom constructors. Empty context renders as `{}`; only documented JSON-safe context is presented.
 
