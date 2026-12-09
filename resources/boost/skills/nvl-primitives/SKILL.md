@@ -62,7 +62,7 @@ Money display localization uses `ext-intl`; consult installation for actual depe
 The package must boot with optional feature libraries physically absent; calling those features may fail explicitly.
 Reference catalog records contain `code`, `label` and scalar metadata.
 Application locales come from Core's `LocaleCatalog`; cities and banks are host-configured small lists or a host catalog.
-No optional Ownership, Tenancy or Data runtime provides primitive authority.
+No external Data runtime is required for primitive authority.
 
 ## Verify the boundary
 
