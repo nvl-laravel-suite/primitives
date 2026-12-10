@@ -105,4 +105,4 @@ For record-backed references, the host implements `Nvl\Primitives\Contracts\Refe
 
 ## Verification and absence
 
-Test money exactness/rounding, wrong currencies, missing/stale rates, canonical storage, null cast round trips, contact normalization and model input rejection. Test the actual phone/IBAN/ISO library for enabled features and boot independently when those optional libraries are absent. No actor, revision, transaction, recovery or Ownership service is implied by constructing a value; host domain operations supply those guarantees. Primitives adds no maintenance Artisan command or database schema.
+Test money exactness/rounding, wrong currencies, missing/stale rates, canonical storage, null cast round trips, contact normalization and model input rejection. Test the actual phone/IBAN/ISO library for enabled features and boot independently when those optional libraries are absent. No actor, revision, transaction, recovery or soft-ownership check is implied by constructing a value; host domain operations supply those guarantees. Primitives adds no maintenance Artisan command or database schema.

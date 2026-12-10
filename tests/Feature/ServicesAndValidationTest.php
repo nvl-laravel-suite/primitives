@@ -332,6 +332,16 @@ it('rejects an invalid configured exchange-rate implementation', function (): vo
     expect(app(ExchangeRateProvider::class))->toBeInstanceOf(ConfiguredExchangeRateProvider::class);
 });
 
+it('rejects non-instantiable interfaces and abstract classes for exchange_rates.implementation', function (): void {
+    config()->set('nvl-primitives.exchange_rates.implementation', ExchangeRateProvider::class);
+    $provider = new PrimitivesServiceProvider($this->app);
+
+    expect(fn () => $provider->register())->toThrow(
+        InvalidArgumentException::class,
+        'nvl-primitives.exchange_rates.implementation must implement ExchangeRateProvider.',
+    );
+});
+
 it('presents money as exact strings by default', function (): void {
     $presented = app(MoneyPresenter::class)->present(
         Money::minor(125, 'GBP')->withSource(Money::minor(250, 'EUR')),

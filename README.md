@@ -3,10 +3,10 @@
 ## Quickstart
 
 ```sh
-composer require nvl/primitives:^7.0
+composer require nvl/primitives:^8.0
 ```
 
-Required NVL dependencies: `nvl/core` (`^7.0`). Use immutable value objects for validated scalar values. No package model factory or database is required; invalid programmer input retains its native exception category.
+Required NVL dependencies: `nvl/core` (`^8.0`). Use immutable value objects for validated scalar values. No package model factory or database is required; invalid programmer input retains its native exception category.
 
 ```php
 use Nvl\Primitives\ValueObjects\EmailAddress;
@@ -27,7 +27,7 @@ See the [installation and publishing guide](https://github.com/nvl-laravel-suite
 
 | Item | Value |
 |---|---|
-| Installed through | `composer require nvl/primitives:^7.0` |
+| Installed through | `composer require nvl/primitives:^8.0` |
 | Module identifier | `nvl/primitives` |
 | PHP namespace | `Nvl\Primitives` |
 | Service provider | `Nvl\Primitives\Providers\PrimitivesServiceProvider` |
@@ -67,7 +67,7 @@ composer require symfony/polyfill-intl-icu:^1.33
 The package boots without these registries. Calling a dependent feature without its library throws an exception naming the package to install. `CountryCode`, `LocaleCode`, `CurrencyCode::name()`/`symbol()`, `ReferenceCatalog`, `PhoneNumber::region()` and `Iban::country()` (both return a `CountryCode`) need `symfony/intl` plus ext-intl or the ICU polyfill. `MoneyFormatter` and `MoneyPresenter` do not throw; they fall back to plain `amount currency` text.
 
 ```bash
-composer require nvl/primitives:^7.0
+composer require nvl/primitives:^8.0
 php artisan vendor:publish --tag=nvl-primitives-config
 php artisan vendor:publish --tag=nvl-primitives-translations
 php artisan vendor:publish --tag=nvl-primitives-skills
@@ -82,6 +82,8 @@ The translation tag publishes validation overrides to
 | Value object | Canonical storage | Important behavior |
 |---|---|---|
 | `EmailAddress` | validated address string | normalizes the domain and masks for display |
+| `Identifier` | trimmed non-empty scalar string | validates opaque application identifiers |
+| `TimezoneId` | IANA timezone identifier string | validates PHP timezone names and links |
 | `Url` | absolute HTTP(S) string | normalizes scheme, host, and default ports; rejects credentials |
 | `CountryCode` | ISO alpha-2 uppercase string | validates current country data |
 | `CurrencyCode` | known ISO 4217 uppercase string | name, symbol, and fraction digits |
@@ -478,7 +480,7 @@ Use `nvl-primitives` configuration and canonical package environment names. The 
 
 ## Error codes and events
 
-All recognized package failures implement `Nvl\Support\Contracts\PackageException`; only `RespondableException` opts into safe response metadata. Keep native PHP programmer errors and Laravel/SDK exceptions distinct. The package ships no exception renderer: map `Nvl\Primitives\Exceptions\PrimitivesException` and its subclasses (`InvalidPrimitive`, `ExchangeRateStale`, `ExchangeRateUnavailable`, `ParentCurrencyMigrationRequired`) to responses in the host's `withExceptions`. Request locale is host-owned; diagnostics/previous exceptions are not public copy. Event schemas and source connections are documented in [events](docs/events.md).
+All recognized package failures implement `Nvl\Support\Contracts\PackageException`; only `RespondableException` opts into safe response metadata. Keep native PHP programmer errors and Laravel/SDK exceptions distinct. The package ships no exception renderer: map `Nvl\Primitives\Exceptions\PrimitivesException` and its subclasses (`ExchangeRateStale`, `ExchangeRateUnavailable`), as well as `InvalidPrimitive` (extends `InvalidArgumentException`) and `ParentCurrencyMigrationRequired` (extends `LogicException`), to responses in the host's `withExceptions`. Request locale is host-owned; diagnostics/previous exceptions are not public copy. Event schemas and source connections are documented in [events](docs/events.md).
 
 The table lists enum discriminators, including any successful codes retained for compatibility. A code is not itself an HTTP status; the throwing exception's `suggestedStatus()` is authoritative, especially legacy/custom constructors. Empty context renders as `{}`; only documented JSON-safe context is presented.
 

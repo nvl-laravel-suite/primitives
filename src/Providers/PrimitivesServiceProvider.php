@@ -13,6 +13,7 @@ use Nvl\Primitives\Services\ModelRecordCurrencyResolver;
 use Nvl\Support\Globals\GlobalNames;
 use Nvl\Support\Traits\MergesPackageConfiguration;
 use Nvl\Support\Traits\RegistersNamespacedResources;
+use ReflectionClass;
 
 /**
  * Registers primitive configuration, contracts, and package resources.
@@ -40,6 +41,7 @@ final class PrimitivesServiceProvider extends ServiceProvider
         if (
             ! is_string($implementation)
             || ! is_a($implementation, ExchangeRateProvider::class, true)
+            || ! (new ReflectionClass($implementation))->isInstantiable()
         ) {
             throw new InvalidArgumentException(
                 'nvl-primitives.exchange_rates.implementation must implement ExchangeRateProvider.',

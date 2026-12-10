@@ -43,6 +43,8 @@ it('refuses decimal exponents that would expand into an enormous number', functi
         ->and(fn () => Money::of('1', 'EUR')->divide($value, RoundingMode::HalfUp))
         ->toThrow(InvalidPrimitive::class)
         ->and(fn () => Money::of('1', 'EUR')->convert('USD', $value, RoundingMode::HalfUp))
+        ->toThrow(InvalidPrimitive::class)
+        ->and(fn () => Money::of('1', 'EUR')->allocate([$value, 1]))
         ->toThrow(InvalidPrimitive::class);
 })->with([
     'tiny' => '1e-999999999',

@@ -1,8 +1,8 @@
 # Upgrading NVL Primitives
 
-## Unreleased
+## NVL Light: family 8 (8.0.0)
 
-No change is required. To stop a scalar money cast falling back to a stale or unselected decimal column, add the `strict` authority argument: `Money::class.':decimal,EUR,price_minor,,strict'`. Strict casts throw when a query selects the decimal without its minor column, and when a stored minor column is null beside a decimal; backfill such rows before enabling it. `DateTimeCast` dirty checks now compare instants; code that relied on reassigning the same instant to force an update must change the value or call `touch()` instead.
+Upgrade the selected NVL dependency closure together to `^8.0`. No data change is required. To stop a scalar money cast falling back to a stale or unselected decimal column, add the `strict` authority argument: `Money::class.':decimal,EUR,price_minor,,strict'`. Strict casts throw when a query selects the decimal without its minor column, and when a stored minor column is null beside a decimal; backfill such rows before enabling it. `DateTimeCast` dirty checks now compare instants; code that relied on reassigning the same instant to force an update must change the value or call `touch()` instead.
 
 ## NVL Light: family 7
 

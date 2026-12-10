@@ -358,6 +358,10 @@ final readonly class Money implements ArrayPrimitive
      */
     public function allocate(array $ratios): array
     {
+        foreach ($ratios as $ratio) {
+            DecimalInput::assertBounded($ratio, 'money allocation');
+        }
+
         try {
             return $this->wrapMoneyList(
                 BrickMoneyCompatibility::allocate($this->money, $ratios),
