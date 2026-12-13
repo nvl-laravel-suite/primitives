@@ -16,5 +16,6 @@ final readonly class PresentationOptions
         public ?Money $record = null,
         public ?Money $pair = null,
         public bool $numeric = false,
+        public bool $trimZeroDecimals = false,
     ) {}
 }

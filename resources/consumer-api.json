@@ -22,6 +22,7 @@
             "file": "src/Casts/DateTimeCast.php",
             "methods": [
                 "__construct",
+                "appTimezone",
                 "compare",
                 "get",
                 "set"
@@ -37,7 +38,11 @@
             "methods": [
                 "__construct",
                 "compare",
+                "decimal",
+                "dual",
                 "get",
+                "json",
+                "minor",
                 "set"
             ],
             "properties": [
@@ -288,6 +293,16 @@
             "properties": [],
             "constants": []
         },
+        "Nvl\\Primitives\\Services\\PrimitivesDoctor": {
+            "kind": "class",
+            "file": "src/Services/PrimitivesDoctor.php",
+            "methods": [
+                "__construct",
+                "inspect"
+            ],
+            "properties": [],
+            "constants": []
+        },
         "Nvl\\Primitives\\Services\\ReferenceCatalog": {
             "kind": "class",
             "file": "src/Services/ReferenceCatalog.php",
@@ -366,12 +381,21 @@
                 "carbon",
                 "castUsing",
                 "equals",
+                "format",
                 "from",
                 "fromDateTime",
                 "inTimezone",
+                "isAfter",
+                "isBefore",
+                "isFuture",
+                "isPast",
                 "jsonSerialize",
                 "now",
-                "storageValue"
+                "parse",
+                "storageValue",
+                "toAppTimezone",
+                "tryFrom",
+                "tryParse"
             ],
             "properties": [],
             "constants": []
@@ -481,18 +505,28 @@
                 "divide",
                 "equals",
                 "fromArray",
+                "groupByCurrency",
+                "isGreaterThan",
+                "isGreaterThanOrEqual",
+                "isLessThan",
+                "isLessThanOrEqual",
                 "isNegative",
                 "isPositive",
                 "isZero",
                 "jsonSerialize",
+                "max",
+                "min",
                 "minor",
                 "minorAmount",
+                "minorInt",
                 "multiply",
                 "negate",
                 "of",
+                "percentage",
                 "source",
                 "split",
                 "subtract",
+                "sum",
                 "toArray",
                 "toBrick",
                 "withSource",
@@ -537,6 +571,8 @@
                 "from",
                 "fromRegion",
                 "international",
+                "isFixedLine",
+                "isMobile",
                 "jsonSerialize",
                 "national",
                 "region",
@@ -579,7 +615,8 @@
                 "locale",
                 "numeric",
                 "pair",
-                "record"
+                "record",
+                "trimZeroDecimals"
             ],
             "constants": []
         },

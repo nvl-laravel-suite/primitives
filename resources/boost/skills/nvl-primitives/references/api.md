@@ -30,6 +30,7 @@ Search for the relevant fully qualified service or contract and read only its ma
 - `Nvl\Primitives\Services\MoneyFormatter`
 - `Nvl\Primitives\Services\MoneyPresenter`
 - `Nvl\Primitives\Services\MoneyStorage`
+- `Nvl\Primitives\Services\PrimitivesDoctor`
 - `Nvl\Primitives\Services\ReferenceCatalog`
 - `Nvl\Primitives\ValueObjects\Coordinates`
 - `Nvl\Primitives\ValueObjects\CountryCode`
@@ -80,6 +81,7 @@ final readonly class Nvl\Primitives\Casts\DateTimeCast implements Illuminate\Con
 @implements CastsAttributes<(DateTimeValue | CarbonImmutable | null), (DateTimeValue | DateTimeInterface | string | null)>
 resolved @implements Illuminate\Contracts\Database\Eloquent\CastsAttributes<(Nvl\Primitives\ValueObjects\DateTimeValue | Carbon\CarbonImmutable | null), (Nvl\Primitives\ValueObjects\DateTimeValue | DateTimeInterface | string | null)>
 public function __construct(string $mode="timestamp", string $timezone="UTC", string $hydrate="value"): mixed
+public static function appTimezone(string $mode="timestamp", string $hydrate="value"): string
 public function compare(Illuminate\Database\Eloquent\Model $model, string $key, mixed $firstValue, mixed $secondValue): bool
 public function get(Illuminate\Database\Eloquent\Model $model, string $key, mixed $value, array $attributes): Nvl\Primitives\ValueObjects\DateTimeValue|Carbon\CarbonImmutable|null
 @param array<string, mixed> $attributes
@@ -94,14 +96,19 @@ public readonly bool $withoutObjectCaching
 final readonly class Nvl\Primitives\Casts\MoneyCast implements Illuminate\Contracts\Database\Eloquent\CastsAttributes, Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes
 @implements CastsAttributes<(Money | null), (Money | array<string, mixed> | string | int | null)>
 resolved @implements Illuminate\Contracts\Database\Eloquent\CastsAttributes<(Nvl\Primitives\ValueObjects\Money | null), (Nvl\Primitives\ValueObjects\Money | array<string, mixed> | string | int | null)>
-public function __construct(string $mode=self::Json, ?string $currency=null, ?string $minorColumn=null, ?string $decimalColumn=null, ?string $authority=null): mixed
+public function __construct(string $mode=self::Json, ?string $currency=null, ?string $minorColumn=null, ?string $decimalColumn=null, ?string $authority=null, ?string $minorSuffix=null): mixed
 @param string $mode
 @param (string | null) $currency
 @param (string | null) $authority
+@param (string | null) $minorSuffix
 public function compare(Illuminate\Database\Eloquent\Model $model, string $key, mixed $firstValue, mixed $secondValue): bool
+public static function decimal(string $currency=self::Record): string
+public static function dual(string $currency=self::Record, ?string $minorColumn=null, ?string $decimalColumn=null, bool $strict=true, string $minorSuffix=self::DefaultMinorSuffix): string
 public function get(Illuminate\Database\Eloquent\Model $model, string $key, mixed $value, array $attributes): ?Nvl\Primitives\ValueObjects\Money
 @param array<string, mixed> $attributes
 @throws JsonException
+public static function json(?string $currency=null): string
+public static function minor(string $currency=self::Record): string
 public function set(Illuminate\Database\Eloquent\Model $model, string $key, mixed $value, array $attributes): string|array|null
 @param array<string, mixed> $attributes
 @return (string | array<string, (string | null)> | null)
@@ -112,7 +119,9 @@ public readonly bool $withoutObjectCaching
 ## Nvl\Primitives\Contracts\ArrayPrimitive
 
 ```text
-interface Nvl\Primitives\Contracts\ArrayPrimitive extends Nvl\Primitives\Contracts\Primitive
+interface Nvl\Primitives\Contracts\ArrayPrimitive extends Illuminate\Contracts\Support\Arrayable, Nvl\Primitives\Contracts\Primitive
+@extends Arrayable<string, mixed>
+resolved @extends Illuminate\Contracts\Support\Arrayable<string, mixed>
 public abstract function equals(Nvl\Primitives\Contracts\Primitive $other): bool
 public abstract static function fromArray(array $value): static
 @param array<string, mixed> $value
@@ -313,7 +322,7 @@ public function convert(Nvl\Primitives\ValueObjects\Money $money, Nvl\Primitives
 ```text
 final readonly class Nvl\Primitives\Services\MoneyFormatter
 public function __construct(Illuminate\Contracts\Config\Repository $config): mixed
-public function format(Nvl\Primitives\ValueObjects\Money $money, ?string $locale=null): string
+public function format(Nvl\Primitives\ValueObjects\Money $money, ?string $locale=null, bool $trimZeroDecimals=false): string
 ```
 
 ## Nvl\Primitives\Services\MoneyPresenter
@@ -332,6 +341,16 @@ resolved @return array{amount: (string | float), cents: (string | int), currency
 final readonly class Nvl\Primitives\Services\MoneyStorage
 public function __construct(Nvl\Primitives\Services\CurrencyConverter $converter): mixed
 public function prepare(Nvl\Primitives\ValueObjects\Money $money, Nvl\Primitives\ValueObjects\CurrencyCode $recordCurrency, Nvl\Primitives\Enums\StoragePolicy $policy, ?Brick\Math\RoundingMode $roundingMode=null, ?DateTimeInterface $at=null): Nvl\Primitives\ValueObjects\StorageResult
+```
+
+## Nvl\Primitives\Services\PrimitivesDoctor
+
+```text
+final readonly class Nvl\Primitives\Services\PrimitivesDoctor
+public function __construct(Illuminate\Contracts\Config\Repository $config, Illuminate\Contracts\Container\Container $container): mixed
+public function inspect(): array
+@return list<Check>
+resolved @return list<array{key: string, severity: ('error' | 'warning' | 'info'), passed: bool, message: string}>
 ```
 
 ## Nvl\Primitives\Services\ReferenceCatalog
@@ -425,12 +444,21 @@ public static function castUsing(array $arguments): Illuminate\Contracts\Databas
 @return CastsAttributes<(static | null), (static | string | int | null)>
 resolved @return Illuminate\Contracts\Database\Eloquent\CastsAttributes<(Nvl\Primitives\ValueObjects\DateTimeValue | null), (Nvl\Primitives\ValueObjects\DateTimeValue | string | int | null)>
 public function equals(Nvl\Primitives\Contracts\Primitive $other): bool
+public function format(string $format, ?string $timezone=null): string
 public static function from(string $value): static
 public static function fromDateTime(DateTimeInterface $value): self
 public function inTimezone(string $timezone): Carbon\CarbonImmutable
+public function isAfter(self $other): bool
+public function isBefore(self $other): bool
+public function isFuture(): bool
+public function isPast(): bool
 public function jsonSerialize(): string
 public static function now(): self
+public static function parse(string $value, ?string $defaultTimezone=null): self
 public function storageValue(): string
+public function toAppTimezone(): Carbon\CarbonImmutable
+public static function tryFrom(?string $value): ?self
+public static function tryParse(?string $value, ?string $defaultTimezone=null): ?self
 ```
 
 ## Nvl\Primitives\ValueObjects\EmailAddress
@@ -553,21 +581,37 @@ public function divide(string|int $divisor, ?Brick\Math\RoundingMode $roundingMo
 public function equals(Nvl\Primitives\Contracts\Primitive $other): bool
 public static function fromArray(array $value): static
 @param array<string, mixed> $value
+public static function groupByCurrency(iterable $values): array
+@param iterable<self> $values
+resolved @param iterable<Nvl\Primitives\ValueObjects\Money> $values
+@return array<string, self>
+resolved @return array<string, Nvl\Primitives\ValueObjects\Money>
+public function isGreaterThan(self $other): bool
+public function isGreaterThanOrEqual(self $other): bool
+public function isLessThan(self $other): bool
+public function isLessThanOrEqual(self $other): bool
 public function isNegative(): bool
 public function isPositive(): bool
 public function isZero(): bool
 public function jsonSerialize(): array
 @return array{minor: string, currency: string}
+public static function max(self ...$values): self
+public static function min(self ...$values): self
 public static function minor(string|int $minorAmount, Nvl\Primitives\ValueObjects\CurrencyCode|string $currency): self
 public function minorAmount(): string
+public function minorInt(): int
 public function multiply(string|int $multiplier, ?Brick\Math\RoundingMode $roundingMode=null): self
 public function negate(): self
 public static function of(string|int $amount, Nvl\Primitives\ValueObjects\CurrencyCode|string $currency, ?Brick\Math\RoundingMode $roundingMode=null): self
+public function percentage(Nvl\Primitives\ValueObjects\Percentage $rate, ?Brick\Math\RoundingMode $roundingMode=null): self
 public function source(): self
 public function split(int $parts): array
 @return list<self>
 resolved @return list<Nvl\Primitives\ValueObjects\Money>
 public function subtract(self $other): self
+public static function sum(iterable $values, Nvl\Primitives\ValueObjects\CurrencyCode|string $currency): self
+@param iterable<self> $values
+resolved @param iterable<Nvl\Primitives\ValueObjects\Money> $values
 public function toArray(): array
 @return array{minor: string, currency: string}
 public function toBrick(): Brick\Money\Money
@@ -615,6 +659,8 @@ public function equals(Nvl\Primitives\Contracts\Primitive $other): bool
 public static function from(string $value): static
 public static function fromRegion(string $value, ?string $region): self
 public function international(): string
+public function isFixedLine(): bool
+public function isMobile(): bool
 public function jsonSerialize(): string
 public function national(): string
 public function region(): ?Nvl\Primitives\ValueObjects\CountryCode
@@ -652,11 +698,12 @@ public readonly ?string $postalCode
 
 ```text
 final readonly class Nvl\Primitives\ValueObjects\PresentationOptions
-public function __construct(?string $locale=null, ?Nvl\Primitives\ValueObjects\Money $record=null, ?Nvl\Primitives\ValueObjects\Money $pair=null, bool $numeric=false): mixed
+public function __construct(?string $locale=null, ?Nvl\Primitives\ValueObjects\Money $record=null, ?Nvl\Primitives\ValueObjects\Money $pair=null, bool $numeric=false, bool $trimZeroDecimals=false): mixed
 public readonly ?string $locale
 public readonly bool $numeric
 public readonly ?Nvl\Primitives\ValueObjects\Money $pair
 public readonly ?Nvl\Primitives\ValueObjects\Money $record
+public readonly bool $trimZeroDecimals
 ```
 
 ## Nvl\Primitives\ValueObjects\StorageResult

@@ -6,10 +6,13 @@ namespace Nvl\Primitives\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use Nvl\Primitives\Console\Commands\PrimitivesDoctorCommand;
 use Nvl\Primitives\Contracts\ExchangeRateProvider;
 use Nvl\Primitives\Contracts\RecordCurrencyResolver;
 use Nvl\Primitives\Services\ConfiguredExchangeRateProvider;
 use Nvl\Primitives\Services\ModelRecordCurrencyResolver;
+use Nvl\Primitives\Services\PrimitivesDoctor;
+use Nvl\Support\Doctor\PackageDoctorContributor;
 use Nvl\Support\Globals\GlobalNames;
 use Nvl\Support\Traits\MergesPackageConfiguration;
 use Nvl\Support\Traits\RegistersNamespacedResources;
@@ -50,6 +53,11 @@ final class PrimitivesServiceProvider extends ServiceProvider
 
         $this->app->bindIf(ExchangeRateProvider::class, $implementation);
         $this->app->bindIf(RecordCurrencyResolver::class, ModelRecordCurrencyResolver::class);
+        PackageDoctorContributor::register(
+            $this->app,
+            'nvl/primitives',
+            fn (): array => $this->app->make(PrimitivesDoctor::class)->inspect(),
+        );
     }
 
     /**
@@ -58,6 +66,12 @@ final class PrimitivesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(GlobalNames::class)->translations('primitives', __DIR__.'/../../lang', $this->app->make('translation.loader'));
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                PrimitivesDoctorCommand::class,
+            ]);
+        }
 
         $this->publishes([
             __DIR__.'/../../config/nvl-primitives.php' => config_path('nvl-primitives.php'),

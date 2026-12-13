@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +40,32 @@ final readonly class DateTimeCast implements CastsAttributes, ComparesCastableAt
         }
         $this->timezone = new DateTimeZone((string) TimezoneId::from($timezone));
         $this->withoutObjectCaching = true;
+    }
+
+    /**
+     * Build a SQL date-time cast definition string bound to the configured application timezone.
+     */
+    public static function appTimezone(string $mode = 'timestamp', string $hydrate = 'value'): string
+    {
+        $timezone = 'UTC';
+        $container = Container::getInstance();
+
+        if ($container->bound('config')) {
+            $configured = $container->make('config')->get('app.timezone', 'UTC');
+
+            if ($configured !== null && $configured !== '') {
+                if (! is_string($configured)) {
+                    throw InvalidPrimitive::for('timezone', 'app.timezone must be a valid IANA timezone string.');
+                }
+
+                $timezone = $configured;
+            }
+        }
+
+        $validated = (string) TimezoneId::from($timezone);
+        new self($mode, $validated, $hydrate);
+
+        return self::class.":{$mode},{$validated},{$hydrate}";
     }
 
     /** @param array<string,mixed> $attributes */

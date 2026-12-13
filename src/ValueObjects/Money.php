@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nvl\Primitives\ValueObjects;
 
 use Brick\Math\BigDecimal;
+use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Exception\MoneyException;
@@ -134,10 +135,11 @@ final readonly class Money implements ArrayPrimitive
     {
         return new MoneyCast(
             mode: $arguments[0] ?? 'json',
-            currency: $arguments[1] ?? null,
+            currency: ($arguments[1] ?? '') !== '' ? $arguments[1] : null,
             minorColumn: ($arguments[2] ?? '') !== '' ? $arguments[2] : null,
             decimalColumn: ($arguments[3] ?? '') !== '' ? $arguments[3] : null,
-            authority: $arguments[4] ?? null,
+            authority: ($arguments[4] ?? '') !== '' ? $arguments[4] : null,
+            minorSuffix: ($arguments[5] ?? '') !== '' ? $arguments[5] : null,
         );
     }
 
@@ -155,6 +157,18 @@ final readonly class Money implements ArrayPrimitive
     public function minorAmount(): string
     {
         return (string) $this->money->getMinorAmount();
+    }
+
+    /**
+     * Return the minor-unit amount as a native PHP integer, rejecting values outside PHP_INT_MIN..PHP_INT_MAX.
+     */
+    public function minorInt(): int
+    {
+        try {
+            return BigInteger::of($this->minorAmount())->toInt();
+        } catch (MathException $exception) {
+            throw InvalidPrimitive::for('money', 'minor amount exceeds the integer range.', $exception);
+        }
     }
 
     /**
@@ -270,6 +284,98 @@ final readonly class Money implements ArrayPrimitive
     }
 
     /**
+     * Multiply the amount by an exact percentage, rejecting inexact results unless rounding is supplied.
+     */
+    public function percentage(
+        Percentage $rate,
+        ?RoundingMode $roundingMode = null,
+    ): self {
+        return $this->multiply($rate->decimal(), $roundingMode);
+    }
+
+    /**
+     * Sum a sequence of money values in one explicit currency.
+     *
+     * @param  iterable<self>  $values
+     */
+    public static function sum(iterable $values, CurrencyCode|string $currency): self
+    {
+        $targetCurrency = $currency instanceof CurrencyCode ? $currency : CurrencyCode::from($currency);
+        $total = null;
+
+        foreach ($values as $value) {
+            if (! $value->currency()->equals($targetCurrency)) {
+                throw InvalidPrimitive::for(
+                    'money aggregation',
+                    "expected currency [{$targetCurrency}], [{$value->currency()}] given.",
+                );
+            }
+
+            $total = $total === null ? $value : $total->add($value);
+        }
+
+        return $total ?? self::zero($targetCurrency);
+    }
+
+    /**
+     * Sum a sequence of money values grouped by their ISO 4217 currency code.
+     *
+     * @param  iterable<self>  $values
+     * @return array<string, self>
+     */
+    public static function groupByCurrency(iterable $values): array
+    {
+        $grouped = [];
+
+        foreach ($values as $value) {
+            $code = (string) $value->currency();
+            $grouped[$code] = isset($grouped[$code]) ? $grouped[$code]->add($value) : $value;
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * Return the smallest money value in the same currency.
+     */
+    public static function min(self ...$values): self
+    {
+        if ($values === []) {
+            throw InvalidPrimitive::for('money aggregation', 'at least one money value is required.');
+        }
+
+        $smallest = array_shift($values);
+
+        foreach ($values as $candidate) {
+            if ($candidate->isLessThan($smallest)) {
+                $smallest = $candidate;
+            }
+        }
+
+        return $smallest;
+    }
+
+    /**
+     * Return the largest money value in the same currency.
+     */
+    public static function max(self ...$values): self
+    {
+        if ($values === []) {
+            throw InvalidPrimitive::for('money aggregation', 'at least one money value is required.');
+        }
+
+        $largest = array_shift($values);
+
+        foreach ($values as $candidate) {
+            if ($candidate->isGreaterThan($largest)) {
+                $largest = $candidate;
+            }
+        }
+
+        return $largest;
+    }
+
+    /**
      * Convert at an explicit rate and explicit rounding mode.
      */
     public function convert(
@@ -345,6 +451,38 @@ final readonly class Money implements ArrayPrimitive
         } catch (MoneyException|MathException $exception) {
             throw InvalidPrimitive::for('money comparison', $exception->getMessage(), $exception);
         }
+    }
+
+    /**
+     * Determine whether this amount is strictly greater than another amount in the same currency.
+     */
+    public function isGreaterThan(self $other): bool
+    {
+        return $this->compare($other) > 0;
+    }
+
+    /**
+     * Determine whether this amount is greater than or equal to another amount in the same currency.
+     */
+    public function isGreaterThanOrEqual(self $other): bool
+    {
+        return $this->compare($other) >= 0;
+    }
+
+    /**
+     * Determine whether this amount is strictly less than another amount in the same currency.
+     */
+    public function isLessThan(self $other): bool
+    {
+        return $this->compare($other) < 0;
+    }
+
+    /**
+     * Determine whether this amount is less than or equal to another amount in the same currency.
+     */
+    public function isLessThanOrEqual(self $other): bool
+    {
+        return $this->compare($other) <= 0;
     }
 
     /**

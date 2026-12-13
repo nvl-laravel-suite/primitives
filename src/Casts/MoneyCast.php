@@ -34,6 +34,8 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
 
     private const string Strict = 'strict';
 
+    private const string DefaultMinorSuffix = '_minor';
+
     private string $mode;
 
     private ?CurrencyCode $currency;
@@ -41,6 +43,12 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
     private bool $recordCurrency;
 
     private bool $strictMinor;
+
+    private ?string $minorColumn;
+
+    private ?string $decimalColumn;
+
+    private ?string $minorSuffix;
 
     public bool $withoutObjectCaching;
 
@@ -50,14 +58,22 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
      * @param  string  $mode  json, minor, or decimal
      * @param  string|null  $currency  ISO code or 'record', required for scalar modes
      * @param  string|null  $authority  'strict' makes the minor column the only source: it must be loaded and never falls back to the decimal
+     * @param  string|null  $minorSuffix  optional suffix (such as '_minor') to resolve {$key}{$minorSuffix} when no explicit minorColumn is given
      */
     public function __construct(
         string $mode = self::Json,
         ?string $currency = null,
-        private ?string $minorColumn = null,
-        private ?string $decimalColumn = null,
+        ?string $minorColumn = null,
+        ?string $decimalColumn = null,
         ?string $authority = null,
+        ?string $minorSuffix = null,
     ) {
+        $currency = $currency === '' ? null : $currency;
+        $minorColumn = $minorColumn === '' ? null : $minorColumn;
+        $decimalColumn = $decimalColumn === '' ? null : $decimalColumn;
+        $authority = $authority === '' ? null : $authority;
+        $minorSuffix = $minorSuffix === '' ? null : $minorSuffix;
+
         if (! in_array($mode, [self::Json, self::Minor, self::Decimal], true)) {
             throw new InvalidArgumentException("Unsupported money cast mode [{$mode}].");
         }
@@ -73,18 +89,106 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
                 throw new InvalidArgumentException('Money column mappings require scalar modes and plain attribute names.');
             }
         }
+
+        if ($minorColumn !== null && $minorColumn === $decimalColumn) {
+            throw new InvalidArgumentException('Money decimal and minor units require distinct columns.');
+        }
+
+        if ($minorSuffix !== null && ($mode === self::Json || preg_match('/^[A-Za-z0-9_]+$/D', $minorSuffix) !== 1)) {
+            throw new InvalidArgumentException('Money minor column suffix requires scalar modes and plain attribute characters.');
+        }
+
         if ($authority !== null && $authority !== self::Strict) {
             throw new InvalidArgumentException("Unsupported money cast authority [{$authority}].");
         }
 
-        if ($authority === self::Strict && $mode !== self::Minor && $minorColumn === null) {
+        if ($authority === self::Strict && $mode !== self::Minor && $minorColumn === null && $minorSuffix === null) {
             throw new InvalidArgumentException('Strict money minor authority requires a minor column.');
         }
         $this->mode = $mode;
+        $this->minorColumn = $minorColumn;
+        $this->decimalColumn = $decimalColumn;
+        $this->minorSuffix = $minorSuffix;
         $this->strictMinor = $authority === self::Strict;
         $this->recordCurrency = $currency === self::Record;
         $this->currency = $currency !== null && ! $this->recordCurrency ? CurrencyCode::from($currency) : null;
-        $this->withoutObjectCaching = $this->recordCurrency || $minorColumn !== null || $decimalColumn !== null;
+        $this->withoutObjectCaching = $this->recordCurrency || $minorColumn !== null || $decimalColumn !== null || $minorSuffix !== null;
+    }
+
+    /**
+     * Build a JSON money cast definition string, optionally enforcing a fixed or record currency.
+     */
+    public static function json(?string $currency = null): string
+    {
+        $resolvedCurrency = self::normalizeFactoryCurrency($currency);
+        new self(self::Json, $resolvedCurrency);
+
+        return $resolvedCurrency === null
+            ? self::class.':'.self::Json
+            : self::class.':'.self::Json.','.$resolvedCurrency;
+    }
+
+    /**
+     * Build a minor-unit scalar money cast definition string.
+     */
+    public static function minor(string $currency = self::Record): string
+    {
+        $resolvedCurrency = self::normalizeFactoryCurrency($currency);
+        new self(self::Minor, $resolvedCurrency);
+
+        return self::class.':'.self::Minor.','.$resolvedCurrency;
+    }
+
+    /**
+     * Build a decimal scalar money cast definition string.
+     */
+    public static function decimal(string $currency = self::Record): string
+    {
+        $resolvedCurrency = self::normalizeFactoryCurrency($currency);
+        new self(self::Decimal, $resolvedCurrency);
+
+        return self::class.':'.self::Decimal.','.$resolvedCurrency;
+    }
+
+    /**
+     * Build a twin-column (minor + decimal) money cast definition string.
+     *
+     * When no explicit minor column is supplied, resolves {$key}{$minorSuffix} (defaulting to {$key}_minor).
+     */
+    public static function dual(
+        string $currency = self::Record,
+        ?string $minorColumn = null,
+        ?string $decimalColumn = null,
+        bool $strict = true,
+        string $minorSuffix = self::DefaultMinorSuffix,
+    ): string {
+        $resolvedCurrency = self::normalizeFactoryCurrency($currency);
+        $authority = $strict ? self::Strict : null;
+        $suffix = $minorColumn === null ? $minorSuffix : null;
+
+        new self(
+            mode: self::Decimal,
+            currency: $resolvedCurrency,
+            minorColumn: $minorColumn,
+            decimalColumn: $decimalColumn,
+            authority: $authority,
+            minorSuffix: $suffix,
+        );
+
+        $arguments = [
+            self::Decimal,
+            (string) $resolvedCurrency,
+            $minorColumn ?? '',
+            $decimalColumn ?? '',
+            $authority ?? '',
+            $suffix ?? '',
+        ];
+
+        while (end($arguments) === '') {
+            array_pop($arguments);
+        }
+
+        return self::class.':'.implode(',', $arguments);
     }
 
     /**
@@ -289,7 +393,8 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
     /** @return array{?string,?string} */
     private function columns(string $key): array
     {
-        $minor = $this->minorColumn ?? ($this->mode === self::Minor ? $key : null);
+        $minor = $this->minorColumn
+            ?? ($this->minorSuffix !== null ? $key.$this->minorSuffix : ($this->mode === self::Minor ? $key : null));
         $decimal = $this->decimalColumn ?? ($this->mode === self::Decimal ? $key : null);
         if ($minor !== null && $minor === $decimal) {
             throw new InvalidArgumentException('Money decimal and minor units require distinct columns.');
@@ -301,7 +406,7 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
     /** @return string|array<string,string|null>|null */
     private function scalarStorage(string $key, ?Money $money): string|array|null
     {
-        if ($this->minorColumn === null && $this->decimalColumn === null) {
+        if ($this->minorColumn === null && $this->decimalColumn === null && $this->minorSuffix === null) {
             return $this->mode === self::Minor ? $money?->minorAmount() : $money?->amount();
         }
         [$minor, $decimal] = $this->columns($key);
@@ -314,6 +419,19 @@ final readonly class MoneyCast implements CastsAttributes, ComparesCastableAttri
         }
 
         return $columns;
+    }
+
+    private static function normalizeFactoryCurrency(?string $currency): ?string
+    {
+        if ($currency === null || $currency === '') {
+            return null;
+        }
+
+        if ($currency === self::Record) {
+            return self::Record;
+        }
+
+        return (string) CurrencyCode::from($currency);
     }
 
     /** @param array<string,mixed> $attributes */

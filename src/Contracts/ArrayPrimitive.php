@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Nvl\Primitives\Contracts;
 
+use Illuminate\Contracts\Support\Arrayable;
+
 /**
  * Defines a primitive persisted as a JSON object in one database column.
  *
+ * @extends Arrayable<string, mixed>
+ *
  * @api
  */
-interface ArrayPrimitive extends Primitive
+interface ArrayPrimitive extends Arrayable, Primitive
 {
     /**
      * Reconstruct the primitive from its canonical object representation.

@@ -7,6 +7,7 @@ namespace Nvl\Primitives\ValueObjects;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumber as LibPhoneNumber;
 use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberType;
 use libphonenumber\PhoneNumberUtil;
 use Nvl\Primitives\Concerns\CastsAsScalar;
 use Nvl\Primitives\Contracts\Primitive;
@@ -114,6 +115,30 @@ final readonly class PhoneNumber implements ScalarPrimitive
         return PhoneNumberUtil::getInstance()->format(
             $this->parsed(),
             PhoneNumberFormat::RFC3966,
+        );
+    }
+
+    /**
+     * Determine whether the numbering plan classifies this number as mobile (or fixed-line-or-mobile).
+     */
+    public function isMobile(): bool
+    {
+        return in_array(
+            PhoneNumberUtil::getInstance()->getNumberType($this->parsed()),
+            [PhoneNumberType::MOBILE, PhoneNumberType::FIXED_LINE_OR_MOBILE],
+            true,
+        );
+    }
+
+    /**
+     * Determine whether the numbering plan classifies this number as fixed-line (or fixed-line-or-mobile).
+     */
+    public function isFixedLine(): bool
+    {
+        return in_array(
+            PhoneNumberUtil::getInstance()->getNumberType($this->parsed()),
+            [PhoneNumberType::FIXED_LINE, PhoneNumberType::FIXED_LINE_OR_MOBILE],
+            true,
         );
     }
 

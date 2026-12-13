@@ -29,26 +29,28 @@ final readonly class MoneyPresenter
     public function present(Money $money, ?PresentationOptions $options = null): array
     {
         $numeric = $options instanceof PresentationOptions && $options->numeric;
-        $result = $this->value($money, $options?->locale, $numeric);
+        $trimZeroDecimals = $options instanceof PresentationOptions && $options->trimZeroDecimals;
+        $result = $this->value($money, $options?->locale, $numeric, $trimZeroDecimals);
         $record = $options->record ?? $money->source();
         if ($options?->record !== null || ! $money->equals($record)) {
             $result['recordCurrency'] = (string) $record->currency();
             $result['recordCents'] = $numeric ? $this->numericMinor($record) : $record->minorAmount();
         }
         if ($options?->pair !== null) {
-            $result['pair'] = $this->value($options->pair, $options->locale, $numeric);
+            $result['pair'] = $this->value($options->pair, $options->locale, $numeric, $trimZeroDecimals);
         }
 
         return $result;
     }
 
     /** @return MoneyValue */
-    private function value(Money $money, ?string $locale, bool $numeric): array
+    private function value(Money $money, ?string $locale, bool $numeric, bool $trimZeroDecimals): array
     {
         return [
             'amount' => $numeric ? (float) $money->amount() : $money->amount(),
             'cents' => $numeric ? $this->numericMinor($money) : $money->minorAmount(),
-            'currency' => (string) $money->currency(), 'formatted' => $this->formatter->format($money, $locale),
+            'currency' => (string) $money->currency(),
+            'formatted' => $this->formatter->format($money, $locale, $trimZeroDecimals),
         ];
     }
 
