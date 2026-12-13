@@ -5,6 +5,14 @@ All notable changes to `nvl/primitives` are documented here.
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-12-13
+
+<!-- NVL GENERATED CHANGES START -->
+### Changed
+
+- add Arrayable contract, Money/DateTime/Phone ergonomics, MoneyCast factories, runtime locale formatting, and doctor command
+<!-- NVL GENERATED CHANGES END -->
+
 ## [8.0.1] - 2026-12-10
 
 <!-- NVL GENERATED CHANGES START -->
